@@ -215,8 +215,8 @@ function studio(existing = null) {
  <label>Deck title<input id="title" maxlength="120" placeholder="e.g. Foundations of machine learning" value="${esc(existing?.title)}" ${existing?'readonly':''}></label>
  <h3>Source material</h3><div class="tabs">${['Transcript','Videos','Playlist','Files','Recording'].map(t=>'<button data-tab="'+t+'">'+t+'</button>').join('')}</div>
  <section id="Transcript"><textarea id="text" maxlength="350000" placeholder="Paste your transcript here. Keep the timestamps to jump back to the lecture."></textarea><div class="line"><span id="words"></span><button class="link" id="clear">Clear</button></div><label>YouTube reference <span>Optional</span><input id="ref" type="url" placeholder="https://youtu.be/…"></label></section>
- <section id="Videos"><p>Paste one public YouTube URL per line. Each video gets a separate guide. You can add missing captions individually.</p><textarea id="links" placeholder="https://www.youtube.com/watch?v=…"></textarea></section>
- <section id="Playlist"><p>Choose lectures from the first 200 entries of a public YouTube playlist.</p><input id="playlist" placeholder="https://www.youtube.com/playlist?list=…"><button id="read" class="outline">Load playlist</button><div id="tracks"></div></section>
+ <section id="Videos"><p>Paste one public YouTube URL per line. Each video gets a separate guide. When captions fail, the public link goes to Google Gemini for AI video notes.</p><textarea id="links" placeholder="https://www.youtube.com/watch?v=…"></textarea></section>
+ <section id="Playlist"><p>If captions fail, public video links go to Google Gemini. Choose lectures from the first 200 entries of a public YouTube playlist.</p><input id="playlist" placeholder="https://www.youtube.com/playlist?list=…"><button id="read" class="outline">Load playlist</button><div id="tracks"></div></section>
  <section id="Files"><p>Select multiple UTF-8 transcript or caption files. Each file becomes one lecture.</p><label class="drop">Choose TXT, SRT or VTT files<input type="file" id="files" accept=".txt,.srt,.vtt" multiple></label><div id="fileList"></div></section>
  <section id="Recording"><p>${cfg.engines.includes('Groq')?'Send a recording you can share to Groq Whisper for transcription. Review the text before generating your deck. Maximum 22 MB.':'For recording transcription, set GROQ_API_KEY in .env and restart StudyDeck. You can also import a transcript under Files.'}</p>${cfg.engines.includes('Groq')?'<input id="audio" type="file" accept=".mp3,.mp4,.m4a,.wav,.ogg,.flac,.webm"><button id="convert" class="outline">Transcribe with Groq</button>':''}</section>
  <div class="rule"></div><h3>Study preferences</h3>${settings(existing?.opts)}
@@ -508,7 +508,7 @@ async function readJob(id, force = false) {
     const d = await api(jobPath(id));
     if (token !== epoch || current !== id) return;
     pack = d.result;
-    $('#reader').innerHTML = `<div class="line"><small>${esc(j.opts.engine)} &nbsp; / &nbsp; ${esc(j.opts.style)}</small>${sourceLink(j)}</div><h2>${esc(j.title||j.vid)}</h2>
+    $('#reader').innerHTML = `<div class="line"><small>${esc(j.opts.engine)} &nbsp; / &nbsp; ${esc(j.opts.style)}</small>${sourceLink(j)}</div><h2>${esc(j.title||j.vid)}</h2>${j.opts.video_notes?'<p>Gemini video notes are AI summaries, not verbatim captions. Verify times and facts.</p>':''}
  ${pack?'<div class="tabs"><button id="notes">Guide</button><button id="edit">Edit slides</button><button id="practice">Practice</button><button id="original">Transcript</button></div>':'<p class="warn">'+esc(j.msg)+'</p>'}
  <div id="view"></div><div class="rule"></div><div class="line"><button id="retry" class="link">${pack?'Regenerate':'Retry'} with settings</button><button class="link danger" id="delete">Remove source</button></div>`;
     $('#delete').onclick = () => {
@@ -562,7 +562,7 @@ function guide(j) {
   $('#view').innerHTML = `<p class="summary">${esc(pack.summary)}</p><div class="line"><h3>Revision checklist</h3><button class="link" id="copy">Save notes ↓</button></div>` +
     pack.items.map((r, i) => `<article><div class="line"><label class="tick"><input type="checkbox" data-done="${i}"><strong>${esc(r.title)}</strong></label>${sourceLink(j,r.sec)}</div>
  <ul>${r.bullets.map(b=>'<li>'+esc(b)+'</li>').join('')}</ul>
- ${r.evidence?'<details><summary>Check source passage</summary><p>'+esc(r.evidence)+'</p></details>':''}</article>`).join('');
+ ${r.evidence?'<details><summary>Review supporting text</summary><p>'+esc(r.evidence)+'</p></details>':''}</article>`).join('');
   all('[data-done]').forEach(box => {
     const key = ['review', cfg.user, project.id, j.id, j.version, box.dataset.done].join('.');
     box.checked = localStorage.getItem(key) === 'yes';
