@@ -1,4 +1,23 @@
-# StudyDeck 4
+# StudyDeck 5
+
+[Open the hosted studio](https://studydeck.129.225.94.236.sslip.io) · Python · Flask · SQLite · PowerPoint
+
+## Revision workspace
+
+- The library shows completion counts across projects. Select ready lectures and open **Revise & PDF** for flashcards, a scored quiz and a missed-card review. Alternatives come from other saved answers, so check for ambiguous options. Use Printable notes → Print / Save as PDF to export from the browser.
+- **Ask & exam** sends selected excerpts, a question and up to two preceding questions to Groq. Choose conversation or a 2, 5 or 10-mark format. The tutor uses retrieved passages and can miss context. Answers and citations require review. Conversations last for this browser tab until logout or refresh.
+- Full decks include editable lecture maps with ordered concept headings. Deduplication compares normalized bullet text across the selected lectures, retaining the first occurrence. Chapter overviews remain separate.
+- With GEMINI_API_KEY configured, failed caption requests send public video URLs to Gemini. Even local extraction can use this fallback for links. Gemini produces approximate timestamped AI notes. Pasted transcripts avoid this step. Playlist discovery still requires YouTube metadata access.
+- Admin usage is opt-in. Set STUDYDECK_ADMIN_ID to the numeric ID of a trusted existing user. The Usage button shows aggregate account, project and source counts, source status, engines and daily Gemini fallback and tutor attempts. Counts do not measure tokens or provider bills. Existing Groq generation and audio requests are outside these two counters.
+
+## Oracle upgrade from V4
+
+Use the existing Ubuntu VM. Clone this repo into a fresh temporary folder and run **sudo bash deploy/upgrade.sh FULL_COMMIT_SHA** from the checked out release. It expects /opt/studydeck, port 5084, the original systemd service, /etc/studydeck.env and /var/lib/studydeck. Enter your existing StudyDeck username to enable admin metrics or press Enter to skip. Keep backups private. It stops the service briefly and backs up data before copying code. A failed startup restores the earlier app and environment. Database records are preserved. The upgrade does not change DNS or Nginx. Do not run the original V4 installer over V5.
+
+Optional automatic updates require a separate protected production branch. Only grant push access to trusted release maintainers since updates run on the server with access to configured credentials. Create production at your approved release, then run **sudo bash deploy/enable-auto.sh** from that release. The timer checks this branch every 30 minutes and skips unchanged commits or releases requiring new dependencies. Review backup disk usage. To disable, run **sudo systemctl disable --now studydeck-release.timer**. Use **sudo journalctl -u studydeck-release** for diagnostics.
+
+To use your own domain, point an A record at your VM, add the domain to the StudyDeck Nginx server_name, validate and reload Nginx, then obtain a certificate for that hostname using Certbot. Keep the original domain until the new one works.
+
 
 Create an editable PowerPoint from one lecture or several, review the original text, and practise questions. This is a self-hosted Python app for a personal computer or trusted small group. The interface and slide labels are in English. AI can write the actual study material in other languages.
 

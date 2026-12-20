@@ -75,6 +75,8 @@ modal.addEventListener('close', () => {
 })
 
 function accountLabel() {
+  $('#usage').hidden=!cfg.admin;
+  $('#usage').onclick=usagePanel;
   $('#account').textContent = cfg.user || 'Sign in'
 }
 
@@ -133,7 +135,7 @@ $('#account').onclick = () => {
   show('<small>ACCOUNT</small><h2>' + esc(cfg.user) + '</h2><p>Your saved lectures and decks stay on this server.</p><button id="out" class="outline">Sign out</button>');
   $('#out').onclick = async () => {
     if (!leave()) return;
-    await api('logout');
+    conversations.clear();await api('logout');
     location.reload()
   };
 };
@@ -359,6 +361,8 @@ async function library() {
   try {
     const rows = await api('projects');
     if (id !== epoch) return;
+    const tally=rows.reduce((sum,p)=>sum+p.ready,0);
+    $('#find').insertAdjacentHTML('beforebegin','<div class="summaryStrip"><div><small>Saved projects</small><strong>'+rows.length+'</strong></div><div><small>Lectures ready</small><strong>'+tally+'</strong></div><div><small>Pending or stopped</small><strong>'+(rows.reduce((sum,p)=>sum+p.total,0)-tally)+'</strong></div></div>');
     const draw = () => {
       $('#shelf').innerHTML = rows.filter(p => p.title.toLowerCase().includes(val('find').toLowerCase())).map(p => '<button class="book" data-id="' + p.id + '">' + cover(p.theme, p.title.slice(0, 60)) + '<h3>' + esc(p.title) + '</h3><p>' + p.ready + ' / ' + p.total + ' ready &nbsp; · &nbsp; ' + new Date(p.updated * 1000).toLocaleDateString() + '</p></button>').join('') || '<p>No matching projects. Create a deck to get started.</p>';
       all('.book').forEach(b => b.onclick = () => openProject(b.dataset.id))
@@ -387,11 +391,11 @@ async function openProject(pid) {
     if (epoch !== token) return;
     project = p;
     root.innerHTML = `<section class="heading"><div><small>STUDY PROJECT</small><h1 id="projectTitle"></h1></div>
- <div class="actions"><button class="outline" id="design">Design & settings</button><button class="primary" id="export"></button></div></section>
+ <div class="actions"><button class="outline" id="design">Design & settings</button><button class="outline" id="review">Revise & PDF</button><button class="primary" id="export"></button></div></section>
  <div class="desk"><aside class="paper rail"><div class="line"><h3>Sources</h3><button class="link" id="add">+ Add</button></div>
  <div id="progress"></div><div class="line"><label class="tick"><input id="all" type="checkbox"> All ready</label><button class="link" id="filter">Needs input</button></div>
  <div id="queue"></div></aside><section id="reader" class="paper"><p>Select a source to study it.</p></section></div>`;
-    $('#projectTitle').textContent = p.title;
+    $('#projectTitle').textContent = p.title; $('#review').onclick=reviewDesk;
     $('#add').onclick = () => studio(project);
     $('#design').onclick = design;
     $('#export').onclick = exportDeck;
@@ -509,7 +513,7 @@ async function readJob(id, force = false) {
     if (token !== epoch || current !== id) return;
     pack = d.result;
     $('#reader').innerHTML = `<div class="line"><small>${esc(j.opts.engine)} &nbsp; / &nbsp; ${esc(j.opts.style)}</small>${sourceLink(j)}</div><h2>${esc(j.title||j.vid)}</h2>${j.opts.video_notes?'<p>Gemini video notes are AI summaries, not verbatim captions. Verify times and facts.</p>':''}
- ${pack?'<div class="tabs"><button id="notes">Guide</button><button id="edit">Edit slides</button><button id="practice">Practice</button><button id="original">Transcript</button></div>':'<p class="warn">'+esc(j.msg)+'</p>'}
+ ${pack?'<div class="tabs"><button id="notes">Guide</button><button id="edit">Edit slides</button><button id="practice">Practice</button><button id="tutor">Ask & exam</button><button id="original">${j.opts.video_notes?'Video notes':'Transcript'}</button></div>':'<p class="warn">'+esc(j.msg)+'</p>'}
  <div id="view"></div><div class="rule"></div><div class="line"><button id="retry" class="link">${pack?'Regenerate':'Retry'} with settings</button><button class="link danger" id="delete">Remove source</button></div>`;
     $('#delete').onclick = () => {
       if (confirm('Delete this source and its notes?')) act(j, {}, true)
@@ -526,6 +530,7 @@ async function readJob(id, force = false) {
     $('#notes').onclick = () => switchTab('notes', () => guide(j));
     $('#edit').onclick = () => switchTab('edit', () => editor(j));
     $('#practice').onclick = () => switchTab('practice', () => practice(j));
+    $('#tutor').onclick=()=>switchTab('tutor',()=>askLecture(j));
     $('#original').onclick = () => switchTab('original', () => {
       $('#view').replaceChildren(el('pre', 'transcript', d.body))
     });
@@ -712,9 +717,9 @@ function design() {
 function exportDeck() {
   if (dirty) return toast('Save your slide edits before exporting.');
   const ids = ready().filter(j => selected.has(j.id)).map(j => j.id);
-  show('<small>POWERPOINT EXPORT</small><h2>' + count(ids.length, 'lecture') + ' selected</h2>' + cover(project.theme, project.title.slice(0, 65)) + '<label>Content<select id="length"><option value="0">Full guide with concept slides</option><option value="1">Compact · lecture overviews</option></select></label><label class="tick"><input type="checkbox" id="withQuiz" checked> Include available questions and answers</label><p class="hint">Lectures appear in source order. Compact decks include up to one question per lecture.</p><button class="primary full" id="download">Download .pptx ↓</button><p role="alert" id="status"></p>');
+  show('<small>POWERPOINT EXPORT</small><h2>' + count(ids.length, 'lecture') + ' selected</h2>' + cover(project.theme, project.title.slice(0, 65)) + '<label>Content<select id="length"><option value="0">Full guide with concept slides</option><option value="1">Compact · lecture overviews</option></select></label><label class="tick"><input type="checkbox" id="dedup" checked> Remove identical concept slides</label><label class="tick"><input type="checkbox" id="withQuiz" checked> Include available questions and answers</label><p class="hint">Lectures appear in source order. Compact decks include up to one question per lecture.</p><button class="primary full" id="download">Download .pptx ↓</button><p role="alert" id="status"></p>');
   $('#download').onclick = () => busy($('#download'), 'Preparing slides…', async () => {
-    const response = await fetch('/api/' + base() + '/deck?ids=' + ids.join(',') + '&compact=' + val('length') + '&quiz=' + Number($('#withQuiz').checked));
+    const response = await fetch('/api/' + base() + '/deck?ids=' + ids.join(',') + '&compact=' + val('length') + '&unique=' + Number($('#dedup').checked) + '&quiz=' + Number($('#withQuiz').checked));
     if (!response.ok) throw Error((await response.json()).error || 'Export failed.');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(await response.blob());

@@ -183,6 +183,22 @@ def presentation(title, theme, chapters, compact=False, quiz=True):
         summary = ch["summary"] or " • ".join(r["title"] for r in ch["items"])
         pages(ch, n, ch["title"], [summary], "OVERVIEW")
         if not compact:
+            if len(ch["items"]) >= 2:
+                for start in range(0, len(ch["items"]), 6):
+                    group = ch["items"][start : start + 6]
+                    p = slide(paper)
+                    text(p, "LECTURE MAP    /    " + str(n), 0.78, 0.5, 10, 0.44, 12, link, True)
+                    text(p, ch["title"], 0.76, 1.02, 11.8, 1.18, 29, ink, False, font)
+                    shape(p, 1.02, 2.98, 0.04, 0.7 * ((len(group) + 1) // 2 - 1) * 2, link) if len(
+                        group
+                    ) > 2 else None
+                    for i, r in enumerate(group):
+                        x = 0.8 + (i % 2) * 6
+                        y = 2.75 + (i // 2) * 1.4
+                        shape(p, x, y, 0.5, 0.5, link, MSO_SHAPE.OVAL)
+                        text(p, str(start + i + 1), x + 0.115, y, 0.35, 0.5, 12, paper, True)
+                        text(p, r["title"], x + 0.75, y - 0.22, 4.75, 0.98, 17, ink, True)
+                    text(p, "STUDYDECK", 0.75, 6.9, 7, 0.3, 10, link, True)
             for r in ch["items"]:
                 pages(ch, n, r["title"], r["bullets"], "CONCEPT", r["sec"], r["evidence"])
         if quiz:
