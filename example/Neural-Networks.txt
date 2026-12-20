@@ -1,0 +1,8 @@
+[00:00] Neural networks learn a mapping from inputs to outputs using examples. In a handwritten digit classifier, pixel intensities are the inputs and the ten possible digits are the classes.
+[00:24] Each neuron computes a weighted sum of inputs and adds a bias. An activation function such as ReLU keeps positive values and converts negative values to zero.
+[00:56] Hidden layers transform the input into features. A network with only linear transformations and biases still computes an affine function, no matter how many layers it has.
+[01:30] In the forward pass, activations move from the input through the hidden layers to produce a prediction. A loss function measures the error between the prediction and the target.
+[02:10] Backpropagation applies the chain rule to compute gradients of the loss with respect to the parameters. A gradient indicates how a small parameter change affects the loss.
+[02:45] Gradient descent subtracts the gradient multiplied by the learning rate from each parameter. If this step is too large, training can become unstable.
+[03:30] A model can memorize examples and still perform poorly on unseen data. This behavior is called overfitting.
+[04:05] A validation set helps us choose settings such as learning rate and when to stop training. A separate test set estimates performance after those choices are fixed.

@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+generated/*.pptx
+data/
+.ruff_cache/
+.DS_Store
